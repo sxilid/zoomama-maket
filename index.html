@@ -1546,8 +1546,10 @@ function pageInfo(k) {
 /* =================== ПОМІЧНИК (окреме віконце) =================== */
 const ss = {
   get: (k, d) => { try { return JSON.parse(sessionStorage.getItem('zm2_' + k)) ?? d } catch { return d } },
-  set: (k, v) => sessionStorage.setItem('zm2_' + k, JSON.stringify(v))
+  set: (k, v) => { try { sessionStorage.setItem('zm2_' + k, JSON.stringify(v)) } catch { } }
 };
+// у однофайловій версії картинки — довгі data:-рядки; у пам'ять чату пишемо лише короткі мітки
+const IMGS = () => typeof __IMG != 'undefined' ? __IMG : {};
 const A = Object.assign({}, ss.get('A', {}));
 const W = { yura: { n: 'Юра', av: YU }, ajax: { n: 'Аякс', av: AJ } };
 const host = () => A.pet === 'dog' ? 'ajax' : 'yura';
@@ -1652,7 +1654,7 @@ function buildWidget() {
   };
   $('#chat').addEventListener('click', e => { if (e.target.closest('a[href^="#/"]') && innerWidth <= 640) closeChat() });
   const saved = ss.get('chat', '');
-  if (saved) { $('#chat').innerHTML = saved; showMenu() }
+  if (saved) { $('#chat').innerHTML = saved; $$('#chat img[src^="@img:"]').forEach(i => i.src = IMGS()[i.getAttribute('src').slice(5)] || ''); showMenu() }
   if (ss.get('open', false)) openChat();
 }
 function openChat() {
@@ -1663,6 +1665,7 @@ function closeChat() { $('#cw').classList.remove('on'); $('#chatFab').classList.
 function saveChat() {
   const c = $('#chat').cloneNode(true);
   $$('.answers,.namebox,.typing,.loading,.menu,.cform', c).forEach(x => x.remove());
+  $$('img', c).forEach(i => { const v = i.getAttribute('src') || ''; if (v.startsWith('data:')) { const k = Object.keys(IMGS()).find(k => IMGS()[k] === v); i.setAttribute('src', k ? '@img:' + k : '') } });
   ss.set('chat', c.innerHTML); ss.set('A', A);
 }
 function scrollChat(smooth = true) { const s = $('#chatScroll'); if (s) s.scrollTo({ top: s.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }) }
